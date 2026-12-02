@@ -1,8 +1,11 @@
 const statoProgramma = document.getElementById('stato-programma');
 const listaEventi = document.getElementById('lista-eventi');
 
+const URL_EVENTI_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQFHWJUzYlpxA46QIMnWO7-ZI_HmYGjJl4pjlVHt_nVPAm7NStju-kdUweDhJ8ln_GfdgRG9oInfDv2/pub?gid=516739580&single=true&output=csv';
+const URL_SEDI_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQFHWJUzYlpxA46QIMnWO7-ZI_HmYGjJl4pjlVHt_nVPAm7NStju-kdUweDhJ8ln_GfdgRG9oInfDv2/pub?gid=1630281320&single=true&output=csv';
+
 function formattaData(dataIso) {
-  const data = new Date(`${dataIso}T00:00:00`);
+  const data = new Date(`${dataIso.trim()}T00:00:00`);
   if (Number.isNaN(data.getTime())) {
     return dataIso;
   }
@@ -48,36 +51,56 @@ function creaSchedaEvento(evento, nomeSede) {
   return card;
 }
 
+async function scaricaCsv(url, colonnaAttesa) {
+  const risposta = await fetch(url);
+  if (!risposta.ok) {
+    throw new Error('Impossibile leggere il foglio pubblicato.');
+  }
+
+  const testo = await risposta.text();
+  const risultato = Papa.parse(testo, {
+    header: true,
+    skipEmptyLines: 'greedy'
+  });
+
+  const campi = risultato.meta.fields || [];
+  if (!campi.includes(colonnaAttesa)) {
+    throw new Error('Formato CSV non valido.');
+  }
+
+  return risultato.data;
+}
+
 async function caricaProgramma() {
   statoProgramma.textContent = 'Caricamento del programma in corso…';
   statoProgramma.hidden = false;
+  listaEventi.replaceChildren();
 
   try {
-    const [rispostaEventi, rispostaSedi] = await Promise.all([
-      fetch('dati/eventi.json'),
-      fetch('dati/sedi.json')
+    const [eventiGrezzi, sedi] = await Promise.all([
+      scaricaCsv(URL_EVENTI_CSV, 'titolo'),
+      scaricaCsv(URL_SEDI_CSV, 'nome')
     ]);
 
-    if (!rispostaEventi.ok || !rispostaSedi.ok) {
-      throw new Error('Impossibile leggere i file dei dati.');
-    }
+    const eventi = eventiGrezzi.filter(
+      (evento) => evento.titolo && evento.titolo.trim() !== ''
+    );
 
-    const [eventi, sedi] = await Promise.all([
-      rispostaEventi.json(),
-      rispostaSedi.json()
-    ]);
-
-    if (!Array.isArray(eventi) || eventi.length === 0) {
+    if (eventi.length === 0) {
       statoProgramma.textContent = 'Al momento non ci sono eventi in programma.';
       return;
     }
 
-    const sediPerId = new Map(sedi.map((sede) => [sede.id, sede]));
-    const frammento = document.createDocumentFragment();
+    // Nei CSV id e sede_id sono sempre stringhe: li normalizziamo con trim().
+    const sediPerId = new Map(
+      sedi.map((sede) => [String(sede.id || '').trim(), sede])
+    );
 
+    const frammento = document.createDocumentFragment();
     for (const evento of eventi) {
-      const sede = sediPerId.get(evento.sede_id);
-      const nomeSede = sede ? sede.nome : 'Sede da definire';
+      const idSede = String(evento.sede_id || '').trim();
+      const sede = sediPerId.get(idSede);
+      const nomeSede = sede && sede.nome ? sede.nome.trim() : 'Sede da definire';
       frammento.append(creaSchedaEvento(evento, nomeSede));
     }
 

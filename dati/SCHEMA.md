@@ -1,8 +1,10 @@
 # Schema dati — Segnale
 
 ## 1. Entità
-- Evento (`dati/eventi.json`): gli appuntamenti del programma del festival.
-- Sede (`dati/sedi.json`): i luoghi che ospitano gli appuntamenti.
+- **Evento** (scheda `eventi` del foglio di calcolo Google pubblicato in CSV): gli appuntamenti del programma del festival.
+- **Sede** (scheda `sedi` del foglio di calcolo Google pubblicato in CSV): i luoghi che ospitano gli appuntamenti.
+
+*(I file `dati/eventi.json`, `dati/sedi.json`, `dati/eventi.csv` e `dati/sedi.csv` restano nella repository solo come copia locale di riferimento e non vengono più letti dal sito.)*
 
 ## 2. Campi delle entità
 
@@ -33,14 +35,14 @@ Per entrambe le entità la chiave primaria è `id`: un valore numerico, univoco 
 Relazione uno-a-molti (1:N) tra `Sede` ed `Evento`: una sede può ospitare più eventi, mentre ogni evento si svolge in una sola sede. Il collegamento avviene tramite `Evento.sede_id`, che fa riferimento a `Sede.id`.
 
 ## 5. Quantità
-- 6 eventi in `dati/eventi.json`
-- 3 sedi in `dati/sedi.json`
+- **6** eventi nella scheda `eventi` del foglio pubblicato
+- **3** sedi nella scheda `sedi` del foglio pubblicato
 
 ## 6. Aggiornamento dei dati
-I dati vengono aggiornati dall'autore del sito modificando i file `dati/eventi.json` e `dati/sedi.json` nella repository Git e pubblicando la versione aggiornata.
+I dati vengono aggiornati direttamente nel foglio di calcolo Google (schede `eventi` e `sedi`), senza modificare il codice del sito e senza fare commit nella repository. Le modifiche diventano visibili sul sito automaticamente dopo l'aggiornamento della pubblicazione web di Google Fogli.
 
 ## 7. Che cosa mostra la pagina
-La pagina `programma.html` legge i due file JSON tramite `fetch` e genera dinamicamente le schede degli appuntamenti, mostrando per ciascuno immagine, data formattata, orario, categoria, titolo, descrizione e nome della sede ricavato da `sedi.json` (oppure «Sede da definire» se `sede_id` non corrisponde ad alcuna sede). Gestisce inoltre gli stati di caricamento, elenco vuoto ed errore di lettura.
+La pagina `programma.html` legge i due indirizzi CSV pubblicati tramite `fetch` e la libreria Papa Parse (trattando i campi come testo, inclusi `id` e `sede_id`) e genera dinamicamente le schede degli appuntamenti: immagine, data formattata, orario, categoria, titolo, descrizione e nome della sede ricavato dalla scheda `sedi` (oppure «Sede da definire» se `sede_id` non trova corrispondenza). Gestisce inoltre gli stati di caricamento, elenco vuoto ed errore di lettura.
 
 ## Schema Evento–Sede
 
